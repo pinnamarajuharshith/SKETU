@@ -9,34 +9,34 @@ const frontendRoot = path.resolve(
   "..",
 );
 
-test("package.json defines required Next.js scripts and dependencies", () => {
+test("package.json defines Vite + React scripts and dependencies", () => {
   const pkg = JSON.parse(
     fs.readFileSync(path.join(frontendRoot, "package.json"), "utf8"),
   );
-  assert.equal(pkg.name, "sketu-frontend");
+  assert.equal(pkg.name, "sketu");
+  assert.ok(pkg.scripts.dev);
   assert.ok(pkg.scripts.build);
-  assert.ok(pkg.scripts.start);
   assert.ok(pkg.scripts.test);
-  assert.ok(pkg.dependencies.next);
   assert.ok(pkg.dependencies.react);
   assert.ok(pkg.dependencies["react-dom"]);
+  assert.ok(pkg.devDependencies.vite);
 });
 
-test("RootLayout defines SKETU metadata", () => {
-  const layoutSource = fs.readFileSync(
-    path.join(frontendRoot, "src/app/layout.tsx"),
-    "utf8",
-  );
-  assert.match(layoutSource, /title:\s*"SKETU \| Aetheria Technologies"/);
-  assert.match(layoutSource, /export default function RootLayout/);
+test("index.html mounts #root and loads /src/main.jsx", () => {
+  const html = fs.readFileSync(path.join(frontendRoot, "index.html"), "utf8");
+  assert.match(html, /<title>Sketu/);
+  assert.match(html, /<div id="root"><\/div>/);
+  assert.match(html, /src="\/src\/main\.jsx"/);
 });
 
-test("HomePage renders SKETU and Aetheria Technologies", () => {
-  const pageSource = fs.readFileSync(
-    path.join(frontendRoot, "src/app/page.tsx"),
+test("src/Pages.jsx exports Network, Messaging, Alerts, Profile, and ApplyModal", () => {
+  const pages = fs.readFileSync(
+    path.join(frontendRoot, "src/Pages.jsx"),
     "utf8",
   );
-  assert.match(pageSource, /export default function HomePage/);
-  assert.match(pageSource, /<h1>SKETU<\/h1>/);
-  assert.match(pageSource, /Aetheria Technologies/);
+  assert.match(pages, /export function Network/);
+  assert.match(pages, /export function Messaging/);
+  assert.match(pages, /export function Alerts/);
+  assert.match(pages, /export function Profile/);
+  assert.match(pages, /export function ApplyModal/);
 });
