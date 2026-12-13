@@ -54,38 +54,13 @@ See **[FEATURES.md](FEATURES.md)** for the complete breakdown across Modules **A
 
 ---
 
-## Local Development Quick Start
+## Contribution & Pull Request Guidelines
 
-### 1. Backend (`backend/`)
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py check
-python -m pytest -v
-python manage.py runserver
-```
+`main` is protected by the **`protect-main`** ruleset. Direct pushes and force pushes are blocked—every change must go through a **Fork & Pull Request** and receive owner approval before merging.
 
-### 2. Frontend (`frontend/`)
-```bash
-cd frontend
-npm ci
-npm test
-npm run dev
-```
-
----
-
-## Update & Contribution Guidelines
-
-`main` is protected by the **`protect-main`** ruleset. Direct pushes and force pushes are blocked—every change must go through a Pull Request.
-
-1. **Branch from latest `main`**:
+1. **Fork the Repository**: Click **Fork** on `pinnamarajuharshith/SKETU` to create your own copy, then create a branch on your fork:
    ```bash
-   git fetch origin main
-   git checkout -b feat/<short-topic> origin/main
+   git checkout -b feat/<short-topic>
    ```
 2. **Link an Issue**: Reference the matching **SKETU Roadmap** issue in your PR description using `Closes #<issue-number>`.
 3. **Keep Tests & Docs Updated**:
@@ -94,8 +69,6 @@ npm run dev
    - If you change Django models, generate and commit migrations (`python manage.py makemigrations`).
 4. **Security & Secrets**:
    - **Never commit** `.env` files, API keys, database URLs, or signing secrets (`SKETU_WEBHOOK_SECRET`, `DJANGO_SECRET_KEY`). See [SECURITY.md](SECURITY.md).
-5. **Pass All Required Checks**:
-   - `Functional & Security Tests (GitHub Runner)` (`bandit`, `pip-audit`, `manage.py check --deploy`, `makemigrations --check --dry-run`, `pytest`)
-   - `Next.js 16 Build, Test & Typecheck` (`npm ci`, `npm test`, `npm run build`)
-   - `Secret Scan`, `Dependency Review`, `CodeQL (python & javascript-typescript)`, and `Vercel`
+5. **Owner Approval & Required Checks**:
+   - Pull requests from forks require **@pinnamarajuharshith** (Code Owner) approval and must pass all required checks (`Functional & Security Tests`, `Next.js 16 Build, Test & Typecheck`, `Secret Scan`, `Dependency Review`, `CodeQL`, and `Vercel`).
 6. **Merge**: PRs require **linear history** (**Squash and merge**). Merging to `main` automatically deploys to production on Vercel.
