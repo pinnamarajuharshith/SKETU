@@ -1,0 +1,32 @@
+name: Feature Request
+description: Propose a new capability or enhancement for SKETU
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+      description: Clear description of the capability and its role in SKETU.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Backend (Django)
+        - Frontend (Next.js)
+        - Telephony / IVR / SMS
+        - Matching Engine
+        - KYC & Security
+        - CI / DevOps
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria & Tests
+      description: What functional and security tests must pass for this feature to be done?
+    validations:
+      required: true
