@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GIT_DEFAULT_HASH: "sha256"
+
 jobs:
   functional-and-security-tests:
     name: Functional & Security Tests (GitHub Runner)
@@ -22,7 +25,7 @@ jobs:
       DJANGO_DEBUG: "False"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.13
         uses: actions/setup-python@v5
