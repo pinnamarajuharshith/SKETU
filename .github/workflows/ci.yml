@@ -13,6 +13,9 @@ concurrency:
 env:
   GIT_DEFAULT_HASH: "sha256"
 
+permissions:
+  contents: read
+
 jobs:
   secret-scan:
     name: Secret Scan
@@ -127,3 +130,16 @@ jobs:
 
       - name: Build Next.js application
         run: npm run build
+
+  dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
