@@ -28,23 +28,23 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: "pip"
           cache-dependency-path: backend/requirements.txt
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
       - name: Run static security scan (Bandit)
-        run: bandit -r apps -ll
+        run: python -m bandit -r apps -ll
 
       - name: Run dependency vulnerability audit (pip-audit)
-        run: pip-audit -r requirements.txt
+        run: python -m pip_audit -r requirements.txt
 
       - name: Run Django security & configuration check
         run: python manage.py check --deploy
 
       - name: Run automated functional & cybersecurity tests (pytest)
-        run: pytest -v
+        run: python -m pytest -v
