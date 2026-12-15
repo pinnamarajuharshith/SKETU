@@ -1,5 +1,5 @@
 export const me = {
-  name: "Ramesh Goud",
+  name: "Suresh",
   title: "CNC Machine Operator · Hyderabad",
   views: 142,
   impressions: 860,
@@ -24,7 +24,7 @@ export const chats = [
     name: "Suresh Babu",
     title: "Plant Supervisor at Sagittal Infra",
     msgs: [
-      { text: "Namaste Ramesh, your CNC profile matched our Hyderabad unit opening." },
+      { text: "Namaste Suresh, your CNC profile matched our Hyderabad unit opening." },
       { me: true, text: "Thank you sir, I am available for the day shift." },
       { text: "Great. Can you come for a quick practical trade test tomorrow at 10 AM?" },
     ],

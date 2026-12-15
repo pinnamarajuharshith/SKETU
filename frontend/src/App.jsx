@@ -256,7 +256,7 @@ function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDark }) {
             {mode === "signup" && (
               <label className="fld">
                 Full name
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ramesh Goud" />
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Suresh" />
               </label>
             )}
             <label className="fld">
