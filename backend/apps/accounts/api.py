@@ -352,9 +352,8 @@ class SignupView(APIView):
                 },
                 status=201,
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except IntegrityError:
             return JsonResponse(
                 {"error": "Account already exists with those details."}, status=409
@@ -433,9 +432,8 @@ class LoginView(APIView):
                 },
                 status=200,
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
 
@@ -577,9 +575,8 @@ class OnboardingView(APIView):
             account.onboarding_completed = True
             account.save()
             return JsonResponse({"user": _serialize_account(account)}, status=200)
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except IntegrityError:
             return JsonResponse(
                 {"error": "Account update conflicted with existing data."}, status=409

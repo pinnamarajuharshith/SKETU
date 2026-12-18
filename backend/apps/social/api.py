@@ -328,9 +328,8 @@ class FeedPostListCreateView(APIView):
                 },
                 status=200,
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
 
@@ -415,9 +414,8 @@ class FeedPostListCreateView(APIView):
             return JsonResponse(
                 {"post": _serialize_post(post, request.user.id)}, status=201
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
 
@@ -515,9 +513,8 @@ class FeedPostDetailView(APIView):
             return JsonResponse(
                 {"post": _serialize_post(post, request.user.id)}, status=200
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
 
@@ -586,9 +583,8 @@ class PostReactionView(APIView):
                 },
                 status=200,
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
 
@@ -635,9 +631,8 @@ class PostCommentListCreateView(APIView):
                 },
                 status=200,
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
 
@@ -691,9 +686,8 @@ class PostCommentListCreateView(APIView):
             return JsonResponse(
                 {"comment": _serialize_comment(comment, request.user.id)}, status=201
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
 
@@ -785,8 +779,7 @@ class PostRepostView(APIView):
                 },
                 status=200,
             )
-        except ValidationError as exc:
-            msg = "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)
-            return JsonResponse({"error": msg}, status=400)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid request parameters."}, status=400)
         except Exception:
             return JsonResponse({"error": "Internal server error."}, status=500)
