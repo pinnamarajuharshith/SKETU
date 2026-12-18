@@ -471,6 +471,7 @@ export function SocialFeed({ user, globalQ }) {
     setMediaType("none");
     setMediaUrl("");
     setMediaCaption("");
+    setSortBy("Recent");
     setPage(1);
     toast("Post published");
   };
@@ -620,6 +621,8 @@ export function SocialFeed({ user, globalQ }) {
       },
       ...prev,
     ]);
+    setSortBy("Recent");
+    setPage(1);
     toast("Quote repost published");
   };
 
