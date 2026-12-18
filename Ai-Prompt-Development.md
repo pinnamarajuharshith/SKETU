@@ -1,7 +1,7 @@
 Repository (GitHub): https://github.com/pinnamarajuharshith/SKETU
 Roadmap Board: https://github.com/users/pinnamarajuharshith/projects/1/views/1
 Live Site: https://sketu.aetheriatechnologies.com
-Local Path (if working locally): C:\Users\DELL\Desktop\SKETU
+Local Path (if working locally): C:\Users\    \Desktop\SKETU
 
 Read `FEATURES.md`, `TASKS.md`, and `SECURITY.md` in `SKETU`.
 
