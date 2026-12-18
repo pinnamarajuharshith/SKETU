@@ -36,18 +36,36 @@ export function Network() {
   );
 }
 
-export function Messaging() {
-  const [list, setList] = useState(chats);
-  const [sel, setSel] = useState(chats[0].id);
+export function Messaging({ user = me }) {
+  const employerChats = [
+    {
+      id: 101,
+      name: "Ramesh Kumar",
+      title: "CNC Machine Operator · KYC Verified",
+      msgs: [
+        { text: `Namaste, I am available for the day shift at ${user.organization_name || "your site"}.` },
+        { me: true, text: "Great, your Bayesian match is 94%. Please confirm tomorrow 9 AM reporting." },
+      ],
+    },
+    {
+      id: 102,
+      name: "Venkatesh Rao",
+      title: "6G TIG Welder · Visakhapatnam",
+      msgs: [{ text: "Trade test certificate uploaded and ready for crew dispatch." }],
+    },
+  ];
+  const initialChats = user.role === "business" || user.role === "factory" ? employerChats : chats;
+  const [list, setList] = useState(initialChats);
+  const [sel, setSel] = useState(initialChats[0].id);
   const [t, setT] = useState("");
-  const c = list.find((x) => x.id === sel);
+  const c = list.find((x) => x.id === sel) || list[0];
   const add = (id, m) => setList((l) => l.map((x) => (x.id === id ? { ...x, msgs: [...x.msgs, m] } : x)));
   const send = () => {
     if (!t.trim()) return;
-    const id = sel;
+    const id = c.id;
     add(id, { me: true, text: t.trim() });
     setT("");
-    setTimeout(() => add(id, { text: "Sounds good, thanks!" }), 1200);
+    setTimeout(() => add(id, { text: "Received, thank you!" }), 1200);
   };
   return (
     <main className="card msgs">
@@ -74,8 +92,15 @@ export function Messaging() {
   );
 }
 
-export function Alerts() {
-  const [l, setL] = useState(notifs);
+export function Alerts({ user = me }) {
+  const isOrg = user.role === "business" || user.role === "factory";
+  const orgName = user.organization_name || "your workspace";
+  const orgNotifs = [
+    { id: 101, text: `14 KYC-verified trades matched active openings for ${orgName}`, time: "1h", unread: true },
+    { id: 102, text: "Two-stage Bayesian wave #12 is ready for supervisor dispatch", time: "3h", unread: true },
+    { id: 103, text: "Wage-floor compliance check passed across all active postings", time: "1d", unread: false },
+  ];
+  const [l, setL] = useState(isOrg ? orgNotifs : notifs);
   return (
     <main className="narrow">
       <section className="card">
@@ -91,13 +116,20 @@ export function Alerts() {
 }
 
 export function Profile({ user = me }) {
+  const isOrg = user.role === "business" || user.role === "factory";
   const [about, setAbout] = useState(
     user.organization_name
       ? `${user.full_name || user.name} manages operations at ${user.organization_name}${user.city ? ` in ${user.city}` : ""}.`
       : user.about || me.about
   );
   const [edit, setEdit] = useState(false);
-  const [skills, setSkills] = useState(skills0);
+  const orgCapabilities = [
+    "KYC-Verified Dispatch",
+    "Direct Bank Payouts",
+    "22-Language Intake",
+    "Safety Compliance",
+  ];
+  const [skills, setSkills] = useState(isOrg ? orgCapabilities : skills0);
   const [ns, setNs] = useState("");
   const displayName = user.full_name || user.name || me.name;
   const displayLocation = user.city || "Hyderabad, Telangana";
@@ -120,7 +152,9 @@ export function Profile({ user = me }) {
           <Avatar name={displayName} size={112} />
           <h2>{displayName}</h2>
           <p>{user.title || me.title}</p>
-          <p className="muted sm">{displayLocation} · 128 connections</p>
+          <p className="muted sm">
+            {displayLocation} · {isOrg ? `${user.role === "factory" ? "Factory" : "Business"} Account` : "128 connections"}
+          </p>
           <div className="row gap"><button className="btn" onClick={() => toast(`${actionLabel} updated`)}>{actionLabel}</button><button className="btn-o">Add section</button></div>
         </div>
       </section>
@@ -128,19 +162,33 @@ export function Profile({ user = me }) {
         <div className="between"><h3>About</h3><button className="lnk2" onClick={() => { if (edit) toast("About saved"); setEdit(!edit); }}>{edit ? "Save" : "Edit"}</button></div>
         {edit ? <textarea className="ta" value={about} onChange={(e) => setAbout(e.target.value)} rows={4} /> : <p className="gap">{about}</p>}
       </section>
-      <section className="card pad">
-        <h3>Experience</h3>
-        {exp.map((x) => (
-          <div className="row xp" key={x.role}>
-            <div className="logo-sq">{x.co.split(" ").map((w) => w[0]).join("")}</div>
-            <div><b>{x.role}</b><p className="sm">{x.co} · {x.when}</p><p className="muted sm">{x.desc}</p></div>
+      {isOrg ? (
+        <section className="card pad">
+          <h3>{user.role === "factory" ? "Plant Facility Details" : "Business & Contractor Details"}</h3>
+          <div className="row xp">
+            <div className="logo-sq">{(user.organization_name || displayName).split(" ").map((w) => w[0]).join("").slice(0, 2)}</div>
+            <div>
+              <b>{user.organization_name || "Organization"}</b>
+              <p className="sm">{user.role === "factory" ? "Manufacturing Plant" : "Industrial Business / Contractor"} · {displayLocation}</p>
+              <p className="muted sm">Mandatory verified-KYC worker matching enabled · Direct zero-middlemen payouts.</p>
+            </div>
           </div>
-        ))}
-      </section>
+        </section>
+      ) : (
+        <section className="card pad">
+          <h3>Experience</h3>
+          {exp.map((x) => (
+            <div className="row xp" key={x.role}>
+              <div className="logo-sq">{x.co.split(" ").map((w) => w[0]).join("")}</div>
+              <div><b>{x.role}</b><p className="sm">{x.co} · {x.when}</p><p className="muted sm">{x.desc}</p></div>
+            </div>
+          ))}
+        </section>
+      )}
       <section className="card pad">
-        <h3>Skills</h3>
+        <h3>{isOrg ? "Hiring Capabilities & Trades" : "Skills"}</h3>
         <div className="chips">{skills.map((s) => <span key={s}>{s} <button className="rm" aria-label={"Remove " + s} onClick={() => setSkills(skills.filter((k) => k !== s))}>×</button></span>)}</div>
-        <div className="row"><input className="sk" value={ns} onChange={(e) => setNs(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addSkill()} placeholder="Add a skill" /><button className="btn-o addb" onClick={addSkill}>Add</button></div>
+        <div className="row"><input className="sk" value={ns} onChange={(e) => setNs(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addSkill()} placeholder={isOrg ? "Add a trade or capability" : "Add a skill"} /><button className="btn-o addb" onClick={addSkill}>Add</button></div>
       </section>
     </main>
   );

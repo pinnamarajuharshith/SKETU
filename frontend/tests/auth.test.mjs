@@ -165,4 +165,8 @@ test("getRoleWorkspaceConfig differentiates worker, factory, and business views"
   assert.equal(worker.workspaceLabel, "Trade Readiness");
   assert.equal(factory.workspaceLabel, "Plant Facility");
   assert.equal(business.workspaceLabel, "Business Entity");
+  assert.match(
+    fs.readFileSync(path.join(frontendRoot, "src/App.jsx"), "utf8"),
+    /EmployerHiringSection/,
+  );
 });

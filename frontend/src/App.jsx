@@ -245,8 +245,8 @@ function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout
             onKeyDown={(e) => {
               if (e.key === "Enter" && globalQ.trim()) setView("jobs");
             }}
-            placeholder="Search roles or posts"
-            aria-label="Search roles or posts"
+            placeholder={user.role === "worker" ? "Search roles or posts" : "Search crews, trades, or posts"}
+            aria-label={user.role === "worker" ? "Search roles or posts" : "Search crews, trades, or posts"}
           />
         </label>
         <nav className="tabs">
@@ -281,9 +281,12 @@ function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout
 function Side({ user }) {
   const roleMeta = getRoleMeta(user.role);
   const roleCfg = getRoleWorkspaceConfig(user.role);
+  const isOrg = user.role === "business" || user.role === "factory";
   const langName = user.preferred_language ? getLanguageName(user.preferred_language) : "Hindi";
   const workspaceName = user.organization_name || (user.role === "worker" ? "Independent Trade Profile" : "Workspace");
   const kycLabel = user.kyc_status ? `KYC: ${user.kyc_status}` : "KYC: unverified";
+  const stat1Val = isOrg ? 3 : user.views;
+  const stat2Val = isOrg ? 28 : user.impressions;
 
   return (
     <aside>
@@ -301,11 +304,11 @@ function Side({ user }) {
       </section>
       <section className="card pad">
         <div className="between">
-          <span className="eyebrow" style={{ margin: 0 }}>Analytics</span>
+          <span className="eyebrow" style={{ margin: 0 }}>{isOrg ? "Operations" : "Analytics"}</span>
           <Ic n="right" s={15} />
         </div>
-        <div className="stat"><span>{roleCfg.stat1Label}</span><b>{user.views}</b></div>
-        <div className="stat"><span>{roleCfg.stat2Label}</span><b>{user.impressions}</b></div>
+        <div className="stat"><span>{roleCfg.stat1Label}</span><b>{stat1Val}</b></div>
+        <div className="stat"><span>{roleCfg.stat2Label}</span><b>{stat2Val}</b></div>
       </section>
       <section className="card pad">
         <span className="eyebrow">{roleCfg.workspaceLabel}</span>
@@ -545,7 +548,172 @@ function Home({ user, goJobs, globalQ }) {
 const MODES = ["On-site", "Shift", "Field"];
 const rate = (j) => (3.6 + ((j.role.length + j.company.length) % 10) / 10).toFixed(1);
 
+function EmployerHiringSection({ user, initialQ = "" }) {
+  const isFactory = user.role === "factory";
+  const orgName = user.organization_name || (isFactory ? "Plant Facility" : "Business Partner");
+  const city = user.city || "Hyderabad";
+  const seedMandates = [
+    {
+      id: 201,
+      title: isFactory ? "CNC Turning Shift Crew" : "Civil & HT/LT Site Crew",
+      location: city,
+      shift: "Day Shift",
+      wage: "₹850 / day",
+      vacancies: 12,
+      matchedVerified: 18,
+      kycRequired: true,
+    },
+    {
+      id: 202,
+      title: isFactory ? "6G Pipe Welding Technicians" : "Warehouse & Rigging Contractors",
+      location: city,
+      shift: "Rotating",
+      wage: "₹950 / day",
+      vacancies: 8,
+      matchedVerified: 10,
+      kycRequired: true,
+    },
+  ];
+  const [mandates, setMandates] = useState(seedMandates);
+  const [q, setQ] = useState(initialQ);
+  const [title, setTitle] = useState("");
+  const [wage, setWage] = useState("800");
+  const [vacancies, setVacancies] = useState("5");
+  const [dispatched, setDispatched] = useState({});
+
+  const visible = useMemo(
+    () =>
+      mandates.filter(
+        (m) =>
+          !q ||
+          (m.title + m.location + m.shift).toLowerCase().includes(q.toLowerCase())
+      ),
+    [mandates, q]
+  );
+
+  const createMandate = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const wageNum = Math.max(100, Math.min(50000, Number(wage) || 600));
+    const vacNum = Math.max(1, Number(vacancies) || 1);
+    setMandates([
+      {
+        id: Date.now(),
+        title: title.trim(),
+        location: city,
+        shift: "Day Shift",
+        wage: `₹${wageNum} / day`,
+        vacancies: vacNum,
+        matchedVerified: vacNum * 2,
+        kycRequired: true,
+      },
+      ...mandates,
+    ]);
+    setTitle("");
+    toast(`${isFactory ? "Plant shift" : "Site contract"} created for ${orgName}`);
+  };
+
+  return (
+    <main>
+      <section className="editorial-head">
+        <div>
+          <p className="eyebrow">{isFactory ? "Factory Hiring Desk" : "Business Contract Mandates"}</p>
+          <h1>{isFactory ? `${orgName} · Plant Shifts` : `${orgName} · Site Contracts`}</h1>
+          <p className="sub">
+            {isFactory
+              ? "Publish plant shift requirements and dispatch KYC-verified crews directly—no job-seeker clutter."
+              : "Manage contractor crew mandates, wage-floor compliance, and verified wave dispatches."}
+          </p>
+        </div>
+      </section>
+
+      <section className="card pad" style={{ marginBottom: 18 }}>
+        <h3>{isFactory ? "Post new plant shift" : "Create contractor mandate"}</h3>
+        <form className="searchbar" style={{ padding: "12px 0 0", margin: 0 }} onSubmit={createMandate}>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={isFactory ? "Trade / shift role (e.g. CNC Operator)" : "Contract scope (e.g. 6G Welding Team)"}
+          />
+          <input
+            type="number"
+            min="100"
+            max="50000"
+            value={wage}
+            onChange={(e) => setWage(e.target.value)}
+            placeholder="Daily wage INR"
+          />
+          <input
+            type="number"
+            min="1"
+            max="500"
+            value={vacancies}
+            onChange={(e) => setVacancies(e.target.value)}
+            placeholder="Crew size"
+          />
+          <button type="submit" className="btn" disabled={!title.trim()}>
+            {isFactory ? "Publish shift" : "Publish mandate"}
+          </button>
+        </form>
+      </section>
+
+      <section className="card searchbar">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Filter your openings or contracts"
+        />
+        {q && (
+          <button className="btn-o" onClick={() => setQ("")}>
+            Reset
+          </button>
+        )}
+      </section>
+
+      <div>
+        {visible.map((m) => (
+          <article key={m.id} className="card nj">
+            <div className="between">
+              <div>
+                <h3>{m.title}</h3>
+                <p className="co">{orgName} · {m.location}</p>
+              </div>
+              <div className="logo-sq">
+                {orgName.split(" ").map((w) => w[0]).join("").slice(0, 2)}
+              </div>
+            </div>
+            <div className="meta">
+              <span>{m.vacancies} vacancies</span>
+              <span>{m.wage}</span>
+              <span>{m.shift}</span>
+              <span>{m.matchedVerified} KYC-verified matches</span>
+            </div>
+            <div className="between foot">
+              <span className="muted xs">
+                {m.kycRequired ? "Verified e-KYC gated · Bayesian wave ready" : "Open wave"}
+              </span>
+              <button
+                className={dispatched[m.id] ? "btn done" : "btn"}
+                disabled={dispatched[m.id]}
+                onClick={() => {
+                  setDispatched({ ...dispatched, [m.id]: true });
+                  toast(`Wave dispatched to ${m.matchedVerified} verified workers`);
+                }}
+              >
+                {dispatched[m.id] ? "Wave Dispatched" : "Dispatch Verified Wave"}
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </main>
+  );
+}
+
 function JobsSection({ user, initialQ = "" }) {
+  if (user.role === "business" || user.role === "factory") {
+    return <EmployerHiringSection user={user} initialQ={initialQ} />;
+  }
   const [stage, setStage] = useState("all");
   const [journeyTab, setJourneyTab] = useState("Discover");
   const [faqOpen, setFaqOpen] = useState(0);
@@ -924,8 +1092,8 @@ export default function App() {
         {view === "home" && <Home user={user} goJobs={() => setView("jobs")} globalQ={globalQ} />}
         {view === "jobs" && <JobsSection user={user} key={globalQ} initialQ={globalQ} />}
         {view === "network" && <Network />}
-        {view === "messages" && <Messaging />}
-        {view === "alerts" && <Alerts />}
+        {view === "messages" && <Messaging user={user} />}
+        {view === "alerts" && <Alerts user={user} />}
         {view === "profile" && <Profile user={user} />}
       </div>
       <footer className="site-foot">
