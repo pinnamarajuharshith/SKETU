@@ -67,12 +67,27 @@ jobs:
   functional-and-security-tests:
     name: Functional & Security Tests (GitHub Runner)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: sketu_test
+          POSTGRES_USER: sketu
+          POSTGRES_PASSWORD: sketu_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
     env:
       DJANGO_SECRET_KEY: "ci-ephemeral-test-secret-not-for-prod"
       DJANGO_DEBUG: "False"
+      DATABASE_URL: "postgresql://sketu:sketu_ci_password@127.0.0.1:5432/sketu_test"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
