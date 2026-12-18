@@ -62,6 +62,60 @@ export function getRoleMeta(role) {
   return USER_ROLES.find((item) => item.id === role) || null;
 }
 
+const ROLE_WORKSPACE_CONFIG = {
+  worker: {
+    navJobsLabel: "Jobs",
+    heroEyebrow: "Worker Workspace",
+    heroTitle: "Verified industrial hiring, without the noise.",
+    heroSubtitle: "Direct-to-site openings, verified trade profiles, and 22-language support.",
+    heroCta: "Explore open roles",
+    stat1Label: "Profile viewers",
+    stat2Label: "Post impressions",
+    workspaceLabel: "Trade Readiness",
+    profileAction: "Open to work",
+    toolsHeading: "Skill checks",
+    toolsItems: null,
+  },
+  factory: {
+    navJobsLabel: "Plant Hiring",
+    heroEyebrow: "Factory Operations",
+    heroTitle: "Hire KYC-verified trade crews, direct to plant.",
+    heroSubtitle: "Run two-stage Bayesian shift matching and dispatch verified workers with zero middlemen.",
+    heroCta: "Manage plant openings",
+    stat1Label: "Active plant shifts",
+    stat2Label: "Verified applicants",
+    workspaceLabel: "Plant Facility",
+    profileAction: "Manage plant shifts",
+    toolsHeading: "Plant Hiring Ops",
+    toolsItems: [
+      ["KYC Verification Gate", "Require verified workers", "#1f6e4a"],
+      ["Bayesian Shift Wave", "Stage 1 & 2 matching", "#3d6b75"],
+      ["22-Language Outreach", "Multilingual shift alerts", "#b85d3b"],
+    ],
+  },
+  business: {
+    navJobsLabel: "Contracts",
+    heroEyebrow: "Business & Contractor Desk",
+    heroTitle: "Mobilize vetted contractors & industrial teams.",
+    heroSubtitle: "Coordinate site staffing, direct contractor payouts, and verified crew compliance.",
+    heroCta: "Browse site contracts",
+    stat1Label: "Active site contracts",
+    stat2Label: "Partner crew reach",
+    workspaceLabel: "Business Entity",
+    profileAction: "Manage contracts",
+    toolsHeading: "Contractor Ops",
+    toolsItems: [
+      ["Crew Compliance Check", "Verify Aadhaar & safety", "#1f6e4a"],
+      ["Wage-Floor Guardrail", "Compare corridor rates", "#b85d3b"],
+      ["Direct Payout Ledger", "Zero agency commission", "#3d6b75"],
+    ],
+  },
+};
+
+export function getRoleWorkspaceConfig(role) {
+  return ROLE_WORKSPACE_CONFIG[role] || ROLE_WORKSPACE_CONFIG.worker;
+}
+
 export function getLanguageName(code) {
   const match = SUPPORTED_INDIAN_LANGUAGES.find((item) => item.code === code);
   return match ? match.name : code;

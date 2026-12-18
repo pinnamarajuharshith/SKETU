@@ -7,6 +7,7 @@ import {
   fetchCurrentAccount,
   getLanguageName,
   getRoleMeta,
+  getRoleWorkspaceConfig,
   logoutAccount,
 } from "./auth.js";
 
@@ -23,7 +24,7 @@ const JOURNEY = {
   Discover: [
     ["01", "Signal over noise", "Every listing is vetted for real budgets and active hiring managers."],
     ["02", "Salary upfront", "Compare compensation ranges before you spend time applying."],
-    ["03", "Languagess", "See which connections already work on the team."],
+    ["03", "Local network", "See which connections already work on the team."],
     ["04", "Saved shortlist", "Bookmark roles and revisit them in one calm view."],
   ],
   Prepare: [
@@ -212,7 +213,7 @@ function LandingPage({ onAuth, dark, setDark }) {
       </div>
 
       <footer className="site-foot">
-        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Careerly</b> · Verified industrial hiring, without the noise.</span>
+        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Sketu</b> · Verified industrial hiring, without the noise.</span>
         <span>© 2026 Sketu by Aetheria Technologies · sketu.aetheriatechnologies.com</span>
       </footer>
     </>
@@ -222,9 +223,10 @@ function LandingPage({ onAuth, dark, setDark }) {
 /* ---------------- LOGGED-IN APP ---------------- */
 
 function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout }) {
+  const roleCfg = getRoleWorkspaceConfig(user.role);
   const tabs = [
     ["home", "Feed", "home"],
-    ["jobs", "Jobs", "job"],
+    ["jobs", roleCfg.navJobsLabel, "job"],
     ["network", "Network", "users"],
     ["messages", "Messages", "msg"],
     ["alerts", "Alerts", "bell"],
@@ -278,8 +280,10 @@ function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout
 
 function Side({ user }) {
   const roleMeta = getRoleMeta(user.role);
+  const roleCfg = getRoleWorkspaceConfig(user.role);
   const langName = user.preferred_language ? getLanguageName(user.preferred_language) : "Hindi";
-  const workspaceName = user.organization_name || "Deccan Precision";
+  const workspaceName = user.organization_name || (user.role === "worker" ? "Independent Trade Profile" : "Workspace");
+  const kycLabel = user.kyc_status ? `KYC: ${user.kyc_status}` : "KYC: unverified";
 
   return (
     <aside>
@@ -300,14 +304,17 @@ function Side({ user }) {
           <span className="eyebrow" style={{ margin: 0 }}>Analytics</span>
           <Ic n="right" s={15} />
         </div>
-        <div className="stat"><span>Profile viewers</span><b>{user.views}</b></div>
-        <div className="stat"><span>Post impressions</span><b>{user.impressions}</b></div>
+        <div className="stat"><span>{roleCfg.stat1Label}</span><b>{user.views}</b></div>
+        <div className="stat"><span>{roleCfg.stat2Label}</span><b>{user.impressions}</b></div>
       </section>
       <section className="card pad">
-        <span className="eyebrow">Workspace</span>
+        <span className="eyebrow">{roleCfg.workspaceLabel}</span>
         <div className="row mg">
           <Avatar name={workspaceName} size={28} />
-          <b className="sm">{workspaceName}</b>
+          <div>
+            <b className="sm">{workspaceName}</b>
+            <p className="muted xs">{kycLabel}</p>
+          </div>
         </div>
       </section>
     </aside>
@@ -431,6 +438,8 @@ function Home({ user, goJobs, globalQ }) {
   const [text, setText] = useState("");
   const [tab, setTab] = useState("For you");
   const [sortBy, setSortBy] = useState("Top");
+  const roleCfg = getRoleWorkspaceConfig(user.role);
+  const rightTools = roleCfg.toolsItems || puzzles;
 
   const publish = () => {
     if (!text.trim()) return;
@@ -456,11 +465,11 @@ function Home({ user, goJobs, globalQ }) {
     <>
       <section className="editorial-head">
         <div>
-          <p className="eyebrow">Welcome back, {user.name.split(" ")[0]}</p>
-          <h1>Verified industrial hiring, without the noise.</h1>
-          <p className="sub">Direct-to-site openings, verified trade profiles, and 22-language support.</p>
+          <p className="eyebrow">{roleCfg.heroEyebrow} · Welcome, {user.name.split(" ")[0]}</p>
+          <h1>{roleCfg.heroTitle}</h1>
+          <p className="sub">{roleCfg.heroSubtitle}</p>
         </div>
-        <button className="btn" onClick={goJobs}>Explore open roles</button>
+        <button className="btn" onClick={goJobs}>{roleCfg.heroCta}</button>
       </section>
       <Marquee />
       <main className="grid3">
@@ -515,8 +524,8 @@ function Home({ user, goJobs, globalQ }) {
             </div>
           </section>
           <section className="card pad">
-            <span className="eyebrow">Skill checks</span>
-            {puzzles.map(([t, s, c]) => (
+            <span className="eyebrow">{roleCfg.toolsHeading}</span>
+            {rightTools.map(([t, s, c]) => (
               <div className="row pz" key={t} onClick={() => toast(`Opening ${t}`)}>
                 <div className="pzi" style={{ background: c }} />
                 <div className="grow">
@@ -917,10 +926,10 @@ export default function App() {
         {view === "network" && <Network />}
         {view === "messages" && <Messaging />}
         {view === "alerts" && <Alerts />}
-        {view === "profile" && <Profile />}
+        {view === "profile" && <Profile user={user} />}
       </div>
       <footer className="site-foot">
-        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Careerly</b> · Verified industrial hiring, without the noise.</span>
+        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Sketu</b> · Verified industrial hiring, without the noise.</span>
         <span>© 2026 Sketu by Aetheria Technologies · sketu.aetheriatechnologies.com</span>
       </footer>
       <Toasts />

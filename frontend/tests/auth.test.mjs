@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   SUPPORTED_INDIAN_LANGUAGES,
   USER_ROLES,
+  getRoleWorkspaceConfig,
   isSupportedIndianLanguage,
   isValidRole,
   normalizePhone,
@@ -150,4 +151,18 @@ test("AuthFlow.jsx and App.jsx wire AuthPage and OnboardingPage", () => {
   assert.match(app, /OnboardingPage/);
   assert.match(app, /!user\.onboarding_completed/);
   assert.doesNotMatch(app, /Try instant demo|Demo User/);
+});
+
+test("getRoleWorkspaceConfig differentiates worker, factory, and business views", () => {
+  const worker = getRoleWorkspaceConfig("worker");
+  const factory = getRoleWorkspaceConfig("factory");
+  const business = getRoleWorkspaceConfig("business");
+
+  assert.notEqual(worker.heroTitle, factory.heroTitle);
+  assert.notEqual(factory.heroTitle, business.heroTitle);
+  assert.notEqual(worker.navJobsLabel, factory.navJobsLabel);
+  assert.notEqual(factory.navJobsLabel, business.navJobsLabel);
+  assert.equal(worker.workspaceLabel, "Trade Readiness");
+  assert.equal(factory.workspaceLabel, "Plant Facility");
+  assert.equal(business.workspaceLabel, "Business Entity");
 });

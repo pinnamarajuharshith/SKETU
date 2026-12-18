@@ -90,11 +90,23 @@ export function Alerts() {
   );
 }
 
-export function Profile() {
-  const [about, setAbout] = useState(me.about);
+export function Profile({ user = me }) {
+  const [about, setAbout] = useState(
+    user.organization_name
+      ? `${user.full_name || user.name} manages operations at ${user.organization_name}${user.city ? ` in ${user.city}` : ""}.`
+      : user.about || me.about
+  );
   const [edit, setEdit] = useState(false);
   const [skills, setSkills] = useState(skills0);
   const [ns, setNs] = useState("");
+  const displayName = user.full_name || user.name || me.name;
+  const displayLocation = user.city || "Hyderabad, Telangana";
+  const actionLabel =
+    user.role === "factory"
+      ? "Manage plant shifts"
+      : user.role === "business"
+        ? "Manage contracts"
+        : "Open to work";
   const addSkill = () => {
     const v = ns.trim();
     if (v && !skills.includes(v)) setSkills([...skills, v]);
@@ -105,11 +117,11 @@ export function Profile() {
       <section className="card profile big-pf">
         <div className="cover tall" />
         <div className="pf-body">
-          <Avatar name={me.name} size={112} />
-          <h2>{me.name}</h2>
-          <p>{me.title}</p>
-          <p className="muted sm">Hyderabad, Telangana · 128 connections</p>
-          <div className="row gap"><button className="btn" onClick={() => toast("Open to work turned on")}>Open to work</button><button className="btn-o">Add section</button></div>
+          <Avatar name={displayName} size={112} />
+          <h2>{displayName}</h2>
+          <p>{user.title || me.title}</p>
+          <p className="muted sm">{displayLocation} · 128 connections</p>
+          <div className="row gap"><button className="btn" onClick={() => toast(`${actionLabel} updated`)}>{actionLabel}</button><button className="btn-o">Add section</button></div>
         </div>
       </section>
       <section className="card pad">
