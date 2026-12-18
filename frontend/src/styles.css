@@ -457,7 +457,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nt.un .dot { background: var(--accent); }
 .nt.un { font-weight: 600; }
 
-.ta, .fld input, .fld textarea, .sk { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); outline: 0; }
+.ta, .fld input, .fld select, .fld textarea, .sk { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); outline: 0; }
 .ta { margin-top: 10px; resize: vertical; }
 .sk { flex: 1; height: 38px; border-radius: var(--r-pill); }
 .addb { height: 38px; }
@@ -484,7 +484,38 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ovl { position: fixed; inset: 0; background: rgba(15, 15, 14, 0.5); display: grid; place-items: center; z-index: 20; padding: 16px; }
 .modal { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 24px; width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; }
 .fld { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; }
-.fld input, .fld textarea { margin-top: 6px; font-weight: 400; }
+.fld input, .fld select, .fld textarea { margin-top: 6px; font-weight: 400; }
+.role-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+.role-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.role-card:hover:not(:disabled) { border-color: var(--ink); background: var(--hover); }
+.role-card.on { border-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink); }
+.role-card:disabled { opacity: 0.45; cursor: not-allowed; }
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .role-grid { grid-template-columns: 1fr; }
+}
 .okt { color: var(--ok); margin-top: 6px; }
 .errt { color: #c0392b; margin-top: 6px; }
 .okbox { padding: 18px 0; }

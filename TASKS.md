@@ -18,7 +18,7 @@ This file defines the ordered engineering tasks for AI coding agents implementin
 
 ## Phase 1 — Profiles, Identity & Verification (`backend/apps/accounts/`, `frontend/src/`)
 
-- [ ] **TASK-01: Auth & Role-Based Onboarding**
+- [x] **TASK-01: Auth & Role-Based Onboarding**
   - **Scope**: Signup, login, and role onboarding (`worker`, `factory`, `business`) with session/token auth.
   - **Tests**: Unit + API tests for valid/invalid credentials, role enforcement, and rate-limited auth.
 - [ ] **TASK-02: Worker & Factory Profiles**

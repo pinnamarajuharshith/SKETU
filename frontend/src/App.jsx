@@ -2,6 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { me as defaultMe, posts as seedPosts, jobs, news, puzzles } from "./data.js";
 import { Ic, Avatar, Toasts, toast, useTheme } from "./ui.jsx";
 import { Network, Messaging, Alerts, Profile, ApplyModal } from "./Pages.jsx";
+import { AuthPage, OnboardingPage, normalizeUserForUi } from "./AuthFlow.jsx";
+import {
+  fetchCurrentAccount,
+  getLanguageName,
+  getRoleMeta,
+  logoutAccount,
+} from "./auth.js";
 
 const MARQUEE_ITEMS = [
   "22 Indian Languages",
@@ -69,7 +76,7 @@ function Stamp() {
   );
 }
 
-/* ---------------- PUBLIC LANDING & FAKE AUTH ---------------- */
+/* ---------------- LOGGED-IN APP ---------------- */
 
 function LandingPage({ onAuth, onDemo, dark, setDark }) {
   const [journeyTab, setJourneyTab] = useState("Discover");
@@ -212,80 +219,6 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
   );
 }
 
-function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDark }) {
-  const [mode, setMode] = useState(initialMode);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [err, setErr] = useState("");
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (!email.includes("@")) { setErr("Enter a valid email address."); return; }
-    if (password.length < 4) { setErr("Password must be at least 4 characters."); return; }
-    const displayName = mode === "signup" && name.trim()
-      ? name.trim()
-      : email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    onSuccess({ ...defaultMe, name: displayName, email });
-  };
-
-  return (
-    <>
-      <header className="nav">
-        <div className="nav-in">
-          <div className="logo" onClick={onBack}>Sketu<i className="logo-dot" /></div>
-          <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
-            <button className="icon-pill" onClick={() => setDark(!dark)} aria-label="Toggle theme">
-              <Ic n={dark ? "sun" : "moon"} s={16} />
-            </button>
-            <button className="btn-o" onClick={onBack}>Back to home</button>
-          </div>
-        </div>
-      </header>
-
-      <main className="wrap">
-        <div className="auth-wrap">
-          <div className="stage-tabs" style={{ marginBottom: 18 }}>
-            <button className={mode === "login" ? "on" : ""} onClick={() => { setMode("login"); setErr(""); }}>Log in</button>
-            <button className={mode === "signup" ? "on" : ""} onClick={() => { setMode("signup"); setErr(""); }}>Create account</button>
-          </div>
-          <h2>{mode === "login" ? "Welcome back." : "Join Sketu."}</h2>
-          <p className="muted sm">No backend needed—use any email &amp; password or the 1-click demo.</p>
-
-          <form onSubmit={submit}>
-            {mode === "signup" && (
-              <label className="fld">
-                Full name
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Suresh" />
-              </label>
-            )}
-            <label className="fld">
-              Email address
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@domain.com" />
-            </label>
-            <label className="fld">
-              Password
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-            </label>
-            {err && <p className="sm errt">{err}</p>}
-            <button type="submit" className="btn full gap" style={{ marginTop: 18 }}>
-              {mode === "login" ? "Sign in" : "Create account"}
-            </button>
-          </form>
-
-          <div className="auth-div">or</div>
-          <button
-            className="btn-o full"
-            onClick={() => onSuccess(defaultMe)}
-          >
-            Continue as Demo User ({defaultMe.name})
-          </button>
-        </div>
-      </main>
-    </>
-  );
-}
-
 /* ---------------- LOGGED-IN APP ---------------- */
 
 function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout }) {
@@ -344,6 +277,10 @@ function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout
 }
 
 function Side({ user }) {
+  const roleMeta = getRoleMeta(user.role);
+  const langName = user.preferred_language ? getLanguageName(user.preferred_language) : "Hindi";
+  const workspaceName = user.organization_name || "Deccan Precision";
+
   return (
     <aside>
       <section className="card profile">
@@ -352,7 +289,10 @@ function Side({ user }) {
           <Avatar name={user.name} size={68} />
           <h3>{user.name}</h3>
           <p className="sm muted">{user.title}</p>
-          <p className="muted xs">Hyderabad, Telangana</p>
+          <p className="muted xs">{user.city || "Hyderabad, Telangana"}</p>
+          <span className="role-badge">
+            {roleMeta ? roleMeta.label : "Member"} · {langName}
+          </span>
         </div>
       </section>
       <section className="card pad">
@@ -366,8 +306,8 @@ function Side({ user }) {
       <section className="card pad">
         <span className="eyebrow">Workspace</span>
         <div className="row mg">
-          <Avatar name="Deccan Precision" size={28} />
-          <b className="sm">Deccan Precision</b>
+          <Avatar name={workspaceName} size={28} />
+          <b className="sm">{workspaceName}</b>
         </div>
       </section>
     </aside>
@@ -839,6 +779,13 @@ export default function App() {
       return null;
     }
   });
+  const [token, setToken] = useState(() => {
+    try {
+      return localStorage.getItem("sketu_token") || null;
+    } catch {
+      return null;
+    }
+  });
   const [authMode, setAuthMode] = useState(null); // null | "login" | "signup"
   const [view, setView] = useState("home");
   const [globalQ, setGlobalQ] = useState("");
@@ -848,17 +795,73 @@ export default function App() {
     try {
       if (user) localStorage.setItem("sketu_user", JSON.stringify(user));
       else localStorage.removeItem("sketu_user");
-    } catch {}
+    } catch (e) {
+      void e;
+    }
   }, [user]);
 
-  const login = (u) => {
-    setUser(u);
+  useEffect(() => {
+    try {
+      if (token) localStorage.setItem("sketu_token", token);
+      else localStorage.removeItem("sketu_token");
+    } catch (e) {
+      void e;
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    fetchCurrentAccount(token).then((res) => {
+      if (cancelled) return;
+      if (res.ok && res.data?.user) {
+        setUser(normalizeUserForUi(res.data.user));
+      } else if (res.status === 401) {
+        setToken(null);
+        setUser(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const handleAuthSuccess = ({ user: nextUser, token: nextToken }) => {
+    setUser(nextUser);
+    setToken(nextToken || null);
     setAuthMode(null);
     setView("home");
-    toast(`Signed in as ${u.name}`);
+    toast(
+      nextUser.onboarding_completed
+        ? `Signed in as ${nextUser.name}`
+        : `Account created for ${nextUser.name}`
+    );
   };
 
-  const logout = () => {
+  const handleOnboardingComplete = (updatedUser) => {
+    setUser(updatedUser);
+    setView("home");
+    toast(`Onboarding complete (${getRoleMeta(updatedUser.role)?.label || "Member"})`);
+  };
+
+  const loginDemo = () => {
+    handleAuthSuccess({
+      user: normalizeUserForUi({
+        ...defaultMe,
+        role: "worker",
+        preferred_language: "te",
+        city: "Hyderabad",
+        onboarding_completed: true,
+      }),
+      token: null,
+    });
+  };
+
+  const logout = async () => {
+    if (token) {
+      await logoutAccount(token);
+    }
+    setToken(null);
     setUser(null);
     setAuthMode(null);
     setGlobalQ("");
@@ -872,18 +875,34 @@ export default function App() {
           <AuthPage
             initialMode={authMode}
             onBack={() => setAuthMode(null)}
-            onSuccess={login}
+            onSuccess={handleAuthSuccess}
             dark={dark}
             setDark={setDark}
           />
         ) : (
           <LandingPage
             onAuth={(m) => setAuthMode(m)}
-            onDemo={() => login(defaultMe)}
+            onDemo={loginDemo}
             dark={dark}
             setDark={setDark}
           />
         )}
+        <Toasts />
+      </>
+    );
+  }
+
+  if (!user.onboarding_completed) {
+    return (
+      <>
+        <OnboardingPage
+          user={user}
+          token={token}
+          onComplete={handleOnboardingComplete}
+          onLogout={logout}
+          dark={dark}
+          setDark={setDark}
+        />
         <Toasts />
       </>
     );
