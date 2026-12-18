@@ -177,7 +177,8 @@ export function paginateItems(items, page = 1, pageSize = 5) {
 export function normalizeSeedPost(seed) {
   const hashtags = extractHashtags(seed.text || "");
   return {
-    id: seed.id,
+    id: `seed-${seed.id}`,
+    seedNum: seed.id,
     author_id: null,
     author_name: seed.name,
     author_title: seed.title,
@@ -219,10 +220,22 @@ function readCookie(name) {
   return "";
 }
 
+function readAuthToken() {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage.getItem("sketu_token") : "";
+  } catch {
+    return "";
+  }
+}
+
 async function socialRequest(path, { method = "GET", body } = {}) {
   const headers = {};
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
+  }
+  const token = readAuthToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
   if (method !== "GET" && method !== "HEAD") {
     const csrf = readCookie("csrftoken");

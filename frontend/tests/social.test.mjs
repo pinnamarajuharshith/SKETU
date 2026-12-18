@@ -12,6 +12,7 @@ import {
   isSafeMediaUrl,
   isSupportedIndianLanguage,
   isValidReactionType,
+  normalizeSeedPost,
   paginateItems,
   validateCommentInput,
   validatePostInput,
@@ -93,4 +94,5 @@ test("SocialFeed.jsx renders safely without dangerouslySetInnerHTML", () => {
   assert.doesNotMatch(sf, /dangerouslySetInnerHTML/);
   assert.match(app, /<SocialFeed/);
   assert.doesNotMatch(app, /Try instant demo|Demo User/);
+  assert.equal(normalizeSeedPost({ id: 1, name: "A", title: "B", text: "Hi #CNC" }).id, "seed-1");
 });

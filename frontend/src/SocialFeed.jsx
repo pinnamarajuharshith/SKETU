@@ -65,7 +65,7 @@ function MediaCard({ p }) {
       </div>
     );
   }
-  const warm = p.id !== 1;
+  const warm = p.seedNum !== 1 && p.id !== 1;
   const [c1, c2, c3] = warm ? ["#2c243b", "#8a4b63", "#d4956a"] : ["#1c2d38", "#3d6b75", "#c89566"];
   const bars = [38, 62, 48, 80, 66, 104, 92];
   return (
@@ -113,6 +113,7 @@ function FeedPostCard({
   const [editing, setEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(p.text);
   const [showComments, setShowComments] = useState(false);
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
   const [comments, setComments] = useState([]);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState(null);
@@ -123,9 +124,8 @@ function FeedPostCard({
   if (hidden) return null;
 
   const isOwner = p.can_edit || p.author_name === user.name;
-  const totalComments =
-    (p.comments_count || 0) +
-    comments.reduce((acc, c) => acc + 1 + (c.replies?.length || 0), 0);
+  const loadedCount = comments.reduce((acc, c) => acc + 1 + (c.replies?.length || 0), 0);
+  const totalComments = commentsLoaded ? loadedCount : (p.comments_count || 0) + loadedCount;
 
   const loadComments = async () => {
     const next = !showComments;
@@ -134,6 +134,7 @@ function FeedPostCard({
       const res = await fetchPostComments(p.id);
       if (res.ok && res.data?.comments) {
         setComments(res.data.comments);
+        setCommentsLoaded(true);
       }
     }
   };
@@ -222,7 +223,14 @@ function FeedPostCard({
         </div>
         {isOwner ? (
           <div className="row" style={{ gap: 6 }}>
-            <button type="button" className="follow" onClick={() => setEditing(!editing)}>
+            <button
+              type="button"
+              className="follow"
+              onClick={() => {
+                setEditDraft(p.text);
+                setEditing(!editing);
+              }}
+            >
               {editing ? "Cancel" : "Edit"}
             </button>
             <button type="button" className="follow" onClick={() => onDelete(p)}>

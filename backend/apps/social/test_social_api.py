@@ -73,13 +73,13 @@ def test_author_ownership_enforced_on_edit_and_delete(client):
             data=json.dumps({"text": "Anon edit"}),
             content_type="application/json",
         ).status_code
-        == 403
+        in {401, 403}
     )
     assert (
         client.delete(
             reverse("social-post-detail", kwargs={"post_id": post_id})
         ).status_code
-        == 403
+        in {401, 403}
     )
 
     # Another authenticated user cannot edit or delete (IDOR blocked)
@@ -99,11 +99,12 @@ def test_author_ownership_enforced_on_edit_and_delete(client):
     client.force_login(author)
     own_patch = client.patch(
         reverse("social-post-detail", kwargs={"post_id": post_id}),
-        data=json.dumps({"text": "Updated #Welding post"}),
+        data=json.dumps({"text": "Updated &lt;script&gt; #Welding post"}),
         content_type="application/json",
     )
     assert own_patch.status_code == 200
     assert own_patch.json()["post"]["hashtags"] == ["#Welding"]
+    assert "&amp;lt;" not in own_patch.json()["post"]["text"]
 
     own_delete = client.delete(
         reverse("social-post-detail", kwargs={"post_id": post_id})

@@ -1,3 +1,4 @@
+from html import unescape
 import json
 import math
 import re
@@ -86,8 +87,8 @@ def _validate_allowlisted_keys(payload: dict[str, Any], allowed: frozenset[str])
 
 
 def sanitize_plain_text(raw: str) -> str:
-    """Escape HTML special characters to neutralize stored XSS payloads."""
-    return escape(raw.strip())
+    """Escape HTML special characters once to neutralize stored XSS payloads."""
+    return escape(unescape(raw.strip()))
 
 
 def extract_hashtags(raw_text: str) -> list[str]:
