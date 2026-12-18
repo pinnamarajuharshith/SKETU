@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { me as defaultMe, posts as seedPosts, jobs, news, puzzles } from "./data.js";
+import { me as defaultMe, jobs, news, puzzles } from "./data.js";
 import { Ic, Avatar, Toasts, toast, useTheme } from "./ui.jsx";
 import { Network, Messaging, Alerts, Profile, ApplyModal } from "./Pages.jsx";
+import { SocialFeed } from "./SocialFeed.jsx";
 
 const MARQUEE_ITEMS = [
   "22 Indian Languages",
@@ -374,144 +375,7 @@ function Side({ user }) {
   );
 }
 
-function Media({ p }) {
-  const warm = p.id !== 1;
-  const [c1, c2, c3] = warm ? ["#2c243b", "#8a4b63", "#d4956a"] : ["#1c2d38", "#3d6b75", "#c89566"];
-  const bars = [38, 62, 48, 80, 66, 104, 92];
-  return (
-    <div className="media">
-      <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id={"g" + p.id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={c1} />
-            <stop offset=".6" stopColor={c2} />
-            <stop offset="1" stopColor={c3} />
-          </linearGradient>
-        </defs>
-        <rect width="600" height="260" fill={"url(#g" + p.id + ")"} />
-        <rect x="110" y="34" width="380" height="190" rx="14" fill="#fff" opacity=".95" />
-        <rect x="110" y="34" width="380" height="30" rx="14" fill="#f2f0ea" />
-        <circle cx="128" cy="49" r="4" fill="#d97b6c" />
-        <circle cx="142" cy="49" r="4" fill="#e0b56a" />
-        <circle cx="156" cy="49" r="4" fill="#6aa885" />
-        {bars.map((h, i) => (
-          <rect key={i} x={132 + i * 28} y={206 - h} width="18" height={h} rx="4" fill={i === 5 ? c2 : "#dcd9d0"} />
-        ))}
-        <rect x="350" y="82" width="118" height="10" rx="5" fill="#dcd9d0" />
-        <rect x="350" y="102" width="86" height="8" rx="4" fill="#eae7df" />
-        <rect x="350" y="132" width="118" height="54" rx="10" fill={c1} />
-        <text x="364" y="156" fontSize="12" fill="#fff" fontWeight="600">Activation</text>
-        <text x="364" y="177" fontSize="20" fill="#fff" fontWeight="700">+22%</text>
-      </svg>
-      <span>{p.caption}</span>
-    </div>
-  );
-}
-
-function Post({ p, user }) {
-  const [liked, setLiked] = useState(false);
-  const [reposted, setReposted] = useState(false);
-  const [following, setFollowing] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState([]);
-  const [draft, setDraft] = useState("");
-
-  if (hidden) return null;
-
-  const addComment = () => {
-    if (!draft.trim()) return;
-    setComments([...comments, { author: user.name, text: draft.trim() }]);
-    setDraft("");
-  };
-
-  return (
-    <article className="card post">
-      <div className="row top">
-        <Avatar name={p.name} size={44} />
-        <div className="grow">
-          <b>{p.name}</b>
-          <p className="muted xs">{p.title}</p>
-          <p className="muted xs">{p.time} · <Ic n="globe" s={11} /></p>
-        </div>
-        <button className="follow" onClick={() => setFollowing(!following)}>
-          {following ? "Following" : "+ Follow"}
-        </button>
-        <button className="ibtn" aria-label="Hide post" onClick={() => setHidden(true)}>
-          <Ic n="x" s={18} />
-        </button>
-      </div>
-      <p className="ptext">{p.text}</p>
-      {p.media && <Media p={p} />}
-      <div className="react">
-        <button className={liked ? "r on" : "r"} onClick={() => setLiked(!liked)}>
-          <Ic n="like" s={17} /> {p.likes + (liked ? 1 : 0)}
-        </button>
-        <button className={showComments ? "r on" : "r"} onClick={() => setShowComments(!showComments)}>
-          <Ic n="comment" s={17} /> {p.comments + comments.length}
-        </button>
-        <button
-          className={reposted ? "r on" : "r"}
-          onClick={() => {
-            setReposted(!reposted);
-            toast(reposted ? "Repost removed" : "Reposted to your network");
-          }}
-        >
-          <Ic n="repost" s={17} /> {p.reposts + (reposted ? 1 : 0)}
-        </button>
-        <button className="r" onClick={() => toast("Link copied")}>
-          <Ic n="send" s={17} />
-        </button>
-      </div>
-      {showComments && (
-        <div className="cbox">
-          {comments.map((c, i) => (
-            <div className="citem" key={i}>
-              <b>{c.author}</b> <span className="muted">· now</span>
-              <p>{c.text}</p>
-            </div>
-          ))}
-          <div className="cform">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addComment()}
-              placeholder="Add a thoughtful comment..."
-            />
-            <button className="btn" disabled={!draft.trim()} onClick={addComment}>Reply</button>
-          </div>
-        </div>
-      )}
-    </article>
-  );
-}
-
 function Home({ user, goJobs, globalQ }) {
-  const [list, setList] = useState(seedPosts);
-  const [text, setText] = useState("");
-  const [tab, setTab] = useState("For you");
-  const [sortBy, setSortBy] = useState("Top");
-
-  const publish = () => {
-    if (!text.trim()) return;
-    setList([{ id: Date.now(), name: user.name, title: user.title, time: "now", text, likes: 0, comments: 0, reposts: 0 }, ...list]);
-    setText("");
-    toast("Post published");
-  };
-
-  const visible = useMemo(() => {
-    let out = list.filter((p) => {
-      if (tab === "Network" && p.time === "Promoted") return false;
-      if (globalQ.trim()) {
-        const q = globalQ.toLowerCase();
-        return (p.name + p.text + p.title).toLowerCase().includes(q);
-      }
-      return true;
-    });
-    if (sortBy === "Top") out = [...out].sort((a, b) => b.likes - a.likes);
-    return out;
-  }, [list, tab, sortBy, globalQ]);
-
   return (
     <>
       <section className="editorial-head">
@@ -525,40 +389,7 @@ function Home({ user, goJobs, globalQ }) {
       <Marquee />
       <main className="grid3">
         <Side user={user} />
-        <div>
-          <section className="card ptabs">
-            {["For you", "Network"].map((t) => (
-              <button key={t} className={tab === t ? "pt on" : "pt"} onClick={() => setTab(t)}>{t}</button>
-            ))}
-          </section>
-          <section className="card composer">
-            <div className="row">
-              <Avatar name={user.name} size={42} />
-              <input
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Share an update or project..."
-                onKeyDown={(e) => e.key === "Enter" && publish()}
-              />
-              {text.trim() && <button className="btn" onClick={publish}>Post</button>}
-            </div>
-            <div className="cbtns">
-              <button onClick={() => toast("Video upload ready")}><Ic n="play" s={16} /> Video</button>
-              <button onClick={() => toast("Photo upload ready")}><Ic n="image" s={16} /> Photo</button>
-              <button onClick={() => toast("Article draft opened")}><Ic n="article" s={16} /> Write article</button>
-            </div>
-          </section>
-          <p className="sort muted xs">
-            <span>
-              Sort by:{" "}
-              <button className="sort-btn" onClick={() => setSortBy(sortBy === "Top" ? "Recent" : "Top")}>
-                {sortBy}
-              </button>
-            </span>
-          </p>
-          {visible.length === 0 && <section className="card empty">No posts match “{globalQ}”.</section>}
-          {visible.map((p) => <Post key={p.id} p={p} user={user} />)}
-        </div>
+        <SocialFeed user={user} globalQ={globalQ} />
         <aside>
           <section className="card pad">
             <div className="between">
