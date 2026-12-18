@@ -12,31 +12,6 @@ import {
 import { me as defaultMe } from "./data.js";
 import { Ic } from "./ui.jsx";
 
-function buildLocalAccount(payload, mode, existing = {}) {
-  const email = payload.email || (payload.identifier?.includes("@") ? payload.identifier : existing.email || "");
-  const phone = payload.phone || (!payload.identifier?.includes("@") ? payload.identifier : existing.phone || "");
-  const nameFromId = (email || phone || "Worker")
-    .split("@")[0]
-    .replace(/[._-]/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-
-  return {
-    ...defaultMe,
-    ...existing,
-    name: payload.full_name || existing.name || nameFromId,
-    full_name: payload.full_name || existing.full_name || nameFromId,
-    email: email || null,
-    phone: phone || null,
-    preferred_language: payload.preferred_language || existing.preferred_language || "hi",
-    role: payload.role || existing.role || null,
-    organization_name: payload.organization_name ?? existing.organization_name ?? "",
-    city: payload.city ?? existing.city ?? "Hyderabad",
-    onboarding_completed:
-      mode === "onboarding" ? true : Boolean(existing.onboarding_completed),
-    kyc_status: existing.kyc_status || "unverified",
-  };
-}
-
 export function normalizeUserForUi(apiUser) {
   const role = apiUser.role || null;
   const roleMeta = getRoleMeta(role);
@@ -95,16 +70,7 @@ export function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDa
       return;
     }
 
-    if (res.unreachable) {
-      onSuccess({
-        user: normalizeUserForUi(buildLocalAccount(check.payload, mode)),
-        token: null,
-        offlineDemo: true,
-      });
-      return;
-    }
-
-    setErr(res.error);
+    setErr(res.error || "Authentication failed.");
   };
 
   return (
@@ -225,27 +191,6 @@ export function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDa
                   : "Continue to role setup"}
             </button>
           </form>
-
-          <div className="auth-div">or</div>
-          <button
-            type="button"
-            className="btn-o full"
-            onClick={() =>
-              onSuccess({
-                user: normalizeUserForUi({
-                  ...defaultMe,
-                  role: "worker",
-                  preferred_language: "te",
-                  city: "Hyderabad",
-                  onboarding_completed: true,
-                }),
-                token: null,
-                offlineDemo: true,
-              })
-            }
-          >
-            Continue as Demo User ({defaultMe.name})
-          </button>
         </div>
       </main>
     </>
@@ -292,9 +237,7 @@ export function OnboardingPage({
 
     setErr("");
     setBusy(true);
-    const res = token
-      ? await submitOnboarding(check.payload, token)
-      : { ok: false, unreachable: true };
+    const res = await submitOnboarding(check.payload, token);
     setBusy(false);
 
     if (res.ok) {
@@ -302,14 +245,7 @@ export function OnboardingPage({
       return;
     }
 
-    if (res.unreachable) {
-      onComplete(
-        normalizeUserForUi(buildLocalAccount(check.payload, "onboarding", user))
-      );
-      return;
-    }
-
-    setErr(res.error);
+    setErr(res.error || "Unable to complete onboarding.");
   };
 
   return (

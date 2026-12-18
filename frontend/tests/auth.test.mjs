@@ -146,6 +146,8 @@ test("AuthFlow.jsx and App.jsx wire AuthPage and OnboardingPage", () => {
   );
   assert.match(authFlow, /export function AuthPage/);
   assert.match(authFlow, /export function OnboardingPage/);
+  assert.doesNotMatch(authFlow, /Continue as Demo User/);
   assert.match(app, /OnboardingPage/);
   assert.match(app, /!user\.onboarding_completed/);
+  assert.doesNotMatch(app, /Try instant demo|Demo User/);
 });

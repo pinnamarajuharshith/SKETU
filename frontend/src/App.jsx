@@ -78,7 +78,7 @@ function Stamp() {
 
 /* ---------------- LOGGED-IN APP ---------------- */
 
-function LandingPage({ onAuth, onDemo, dark, setDark }) {
+function LandingPage({ onAuth, dark, setDark }) {
   const [journeyTab, setJourneyTab] = useState("Discover");
   const [faqOpen, setFaqOpen] = useState(0);
 
@@ -118,7 +118,7 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
             </p>
             <div className="hero-cta">
               <button className="btn" onClick={() => onAuth("signup")}>Create free account</button>
-              <button className="btn-o" onClick={onDemo}>Try instant demo</button>
+              <button className="btn-o" onClick={() => onAuth("login")}>Sign in</button>
             </div>
           </div>
 
@@ -188,7 +188,7 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
                 </p>
               </div>
               <div className="gap">
-                <button className="btn-o full" onClick={onDemo}>Enter as Demo User ({defaultMe.name})</button>
+                <button className="btn-o full" onClick={() => onAuth("signup")}>Create worker or employer account</button>
               </div>
             </div>
           </div>
@@ -810,7 +810,12 @@ export default function App() {
   }, [token]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      if (user) {
+        setUser(null);
+      }
+      return;
+    }
     let cancelled = false;
     fetchCurrentAccount(token).then((res) => {
       if (cancelled) return;
@@ -844,19 +849,6 @@ export default function App() {
     toast(`Onboarding complete (${getRoleMeta(updatedUser.role)?.label || "Member"})`);
   };
 
-  const loginDemo = () => {
-    handleAuthSuccess({
-      user: normalizeUserForUi({
-        ...defaultMe,
-        role: "worker",
-        preferred_language: "te",
-        city: "Hyderabad",
-        onboarding_completed: true,
-      }),
-      token: null,
-    });
-  };
-
   const logout = async () => {
     if (token) {
       await logoutAccount(token);
@@ -882,7 +874,6 @@ export default function App() {
         ) : (
           <LandingPage
             onAuth={(m) => setAuthMode(m)}
-            onDemo={loginDemo}
             dark={dark}
             setDark={setDark}
           />
