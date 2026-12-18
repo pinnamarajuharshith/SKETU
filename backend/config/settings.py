@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -30,12 +31,32 @@ MIDDLEWARE = [
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+DATABASE_URL = os.environ.get("DATABASE_URL")
+if DATABASE_URL:
+    parsed_db = urlparse(DATABASE_URL)
+    db_options = {
+        k: v[0]
+        for k, v in parse_qs(parsed_db.query).items()
+        if v
     }
-}
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(parsed_db.path.lstrip("/")),
+            "USER": unquote(parsed_db.username or ""),
+            "PASSWORD": unquote(parsed_db.password or ""),
+            "HOST": parsed_db.hostname or "localhost",
+            "PORT": str(parsed_db.port or 5432),
+            "OPTIONS": db_options,
+        }
+    }
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 TEMPLATES = [
     {
