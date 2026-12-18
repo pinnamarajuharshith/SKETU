@@ -72,7 +72,7 @@ function Stamp() {
 
 /* ---------------- PUBLIC LANDING & FAKE AUTH ---------------- */
 
-function LandingPage({ onAuth, onDemo, dark, setDark }) {
+function LandingPage({ onAuth, dark, setDark }) {
   const [journeyTab, setJourneyTab] = useState("Discover");
   const [faqOpen, setFaqOpen] = useState(0);
 
@@ -112,7 +112,7 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
             </p>
             <div className="hero-cta">
               <button className="btn" onClick={() => onAuth("signup")}>Create free account</button>
-              <button className="btn-o" onClick={onDemo}>Try instant demo</button>
+              <button className="btn-o" onClick={() => onAuth("login")}>Sign in</button>
             </div>
           </div>
 
@@ -182,7 +182,7 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
                 </p>
               </div>
               <div className="gap">
-                <button className="btn-o full" onClick={onDemo}>Enter as Demo User ({defaultMe.name})</button>
+                <button className="btn-o full" onClick={() => onAuth("signup")}>Create worker or employer account</button>
               </div>
             </div>
           </div>
@@ -251,7 +251,11 @@ function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDark }) {
             <button className={mode === "signup" ? "on" : ""} onClick={() => { setMode("signup"); setErr(""); }}>Create account</button>
           </div>
           <h2>{mode === "login" ? "Welcome back." : "Join Sketu."}</h2>
-          <p className="muted sm">No backend needed—use any email &amp; password or the 1-click demo.</p>
+          <p className="muted sm">
+            {mode === "login"
+              ? "Sign in with your account email and password."
+              : "Create your Sketu account to join the community feed."}
+          </p>
 
           <form onSubmit={submit}>
             {mode === "signup" && (
@@ -273,14 +277,6 @@ function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDark }) {
               {mode === "login" ? "Sign in" : "Create account"}
             </button>
           </form>
-
-          <div className="auth-div">or</div>
-          <button
-            className="btn-o full"
-            onClick={() => onSuccess(defaultMe)}
-          >
-            Continue as Demo User ({defaultMe.name})
-          </button>
         </div>
       </main>
     </>
@@ -710,7 +706,6 @@ export default function App() {
         ) : (
           <LandingPage
             onAuth={(m) => setAuthMode(m)}
-            onDemo={() => login(defaultMe)}
             dark={dark}
             setDark={setDark}
           />

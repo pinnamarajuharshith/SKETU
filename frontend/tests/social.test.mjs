@@ -92,4 +92,5 @@ test("SocialFeed.jsx renders safely without dangerouslySetInnerHTML", () => {
   assert.match(sf, /export function SocialFeed/);
   assert.doesNotMatch(sf, /dangerouslySetInnerHTML/);
   assert.match(app, /<SocialFeed/);
+  assert.doesNotMatch(app, /Try instant demo|Demo User/);
 });
