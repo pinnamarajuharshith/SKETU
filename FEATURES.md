@@ -12,6 +12,8 @@ See **[TASKS.md](TASKS.md)** for the AI-agent implementation task breakdown, acc
 - **Two-Stage Bayesian Worker-Job Matching** (`backend/apps/jobs/api.py`): `compute_stage1_prior` and `compute_stage2_posterior` bounded to `[0.0, 1.0]`.
 - **Signed Telephony Availability Webhook** (`POST /api/jobs/telephony/webhook/`): Feature-flagged (`SKETU_ENABLE_TELEPHONY_WEBHOOK`), crash-contained (`try/except`), `±300s` replay-protected (`X-SKETU-TIMESTAMP`), and HMAC-SHA256 verified (`X-SKETU-SIGNATURE`).
 - **Role, IDOR & KYC Hardening**: Employer-scoped match retrieval (`GET /api/jobs/<job_id>/matches/`), `require_verified_kyc=True` gating, mass-assignment allowlisting, and daily wage bounds (`100`–`50000` INR).
+- **Auth & Role-Based Onboarding (`TASK-01`)**: Rate-limited signup/login (`backend/apps/accounts/`), hashed Bearer token & Django session auth, immutable `worker`/`factory`/`business` role onboarding across 22 Indian languages, and React auth/onboarding flow (`frontend/src/AuthFlow.jsx`, `frontend/src/auth.js`).
+- **Community Peer Feed & Rich Interactions (`TASK-06`)**: Relational `FeedPost`, `PostReaction` (`Like`, `Celebrate`, `Support`, `Insightful`), nested `PostComment`, `PostRepost` / quote reposts, `#hashtag` & `@mention` extraction, XSS escaping, pagination, and interactive `SocialFeed` UI (`backend/apps/social/`, `frontend/src/SocialFeed.jsx`).
 - **Interactive Frontend Prototype** (`frontend/` — Vite + React): Home Feed, Network/Invitations, Jobs, Messaging, Notifications, and Worker Profile UI.
 
 ---

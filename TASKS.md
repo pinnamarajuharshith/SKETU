@@ -18,7 +18,7 @@ This file defines the ordered engineering tasks for AI coding agents implementin
 
 ## Phase 1 — Profiles, Identity & Verification (`backend/apps/accounts/`, `frontend/src/`)
 
-- [ ] **TASK-01: Auth & Role-Based Onboarding**
+- [x] **TASK-01: Auth & Role-Based Onboarding**
   - **Scope**: Signup, login, and role onboarding (`worker`, `factory`, `business`) with session/token auth.
   - **Tests**: Unit + API tests for valid/invalid credentials, role enforcement, and rate-limited auth.
 - [ ] **TASK-02: Worker & Factory Profiles**
@@ -38,7 +38,7 @@ This file defines the ordered engineering tasks for AI coding agents implementin
 
 ## Phase 2 — Social Feed, Networking & Messaging (`backend/apps/social/`, `frontend/src/`)
 
-- [ ] **TASK-06: Community Peer Feed & Rich Interactions**
+- [x] **TASK-06: Community Peer Feed & Rich Interactions**
   - **Scope**: Relational `FeedPost` model (text, image, video, verification badge), reactions (`Like`, `Celebrate`, `Support`, `Insightful`), nested comments, `@mentions`, reposts/quote reposts, and trade hashtags (`#CNC`, `#Welding`).
   - **Tests**: Author ownership checks on edit/delete, XSS/HTML escaping, and pagination tests.
 - [ ] **TASK-07: Social Graph & Connections**

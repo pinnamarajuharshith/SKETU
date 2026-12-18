@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { me as defaultMe, posts as seedPosts, jobs, news, puzzles } from "./data.js";
+import { me as defaultMe, jobs, news, puzzles } from "./data.js";
 import { Ic, Avatar, Toasts, toast, useTheme } from "./ui.jsx";
 import { Network, Messaging, Alerts, Profile, ApplyModal } from "./Pages.jsx";
+import { SocialFeed } from "./SocialFeed.jsx";
+import { AuthPage, OnboardingPage, normalizeUserForUi } from "./AuthFlow.jsx";
+import {
+  fetchCurrentAccount,
+  getLanguageName,
+  getRoleMeta,
+  getRoleWorkspaceConfig,
+  logoutAccount,
+} from "./auth.js";
 
 const MARQUEE_ITEMS = [
   "22 Indian Languages",
@@ -16,7 +25,7 @@ const JOURNEY = {
   Discover: [
     ["01", "Signal over noise", "Every listing is vetted for real budgets and active hiring managers."],
     ["02", "Salary upfront", "Compare compensation ranges before you spend time applying."],
-    ["03", "Languagess", "See which connections already work on the team."],
+    ["03", "Local network", "See which connections already work on the team."],
     ["04", "Saved shortlist", "Bookmark roles and revisit them in one calm view."],
   ],
   Prepare: [
@@ -69,9 +78,9 @@ function Stamp() {
   );
 }
 
-/* ---------------- PUBLIC LANDING & FAKE AUTH ---------------- */
+/* ---------------- LOGGED-IN APP ---------------- */
 
-function LandingPage({ onAuth, onDemo, dark, setDark }) {
+function LandingPage({ onAuth, dark, setDark }) {
   const [journeyTab, setJourneyTab] = useState("Discover");
   const [faqOpen, setFaqOpen] = useState(0);
 
@@ -111,7 +120,7 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
             </p>
             <div className="hero-cta">
               <button className="btn" onClick={() => onAuth("signup")}>Create free account</button>
-              <button className="btn-o" onClick={onDemo}>Try instant demo</button>
+              <button className="btn-o" onClick={() => onAuth("login")}>Sign in</button>
             </div>
           </div>
 
@@ -181,7 +190,7 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
                 </p>
               </div>
               <div className="gap">
-                <button className="btn-o full" onClick={onDemo}>Enter as Demo User ({defaultMe.name})</button>
+                <button className="btn-o full" onClick={() => onAuth("signup")}>Create worker or employer account</button>
               </div>
             </div>
           </div>
@@ -205,83 +214,9 @@ function LandingPage({ onAuth, onDemo, dark, setDark }) {
       </div>
 
       <footer className="site-foot">
-        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Careerly</b> · Verified industrial hiring, without the noise.</span>
+        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Sketu</b> · Verified industrial hiring, without the noise.</span>
         <span>© 2026 Sketu by Aetheria Technologies · sketu.aetheriatechnologies.com</span>
       </footer>
-    </>
-  );
-}
-
-function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDark }) {
-  const [mode, setMode] = useState(initialMode);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [err, setErr] = useState("");
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (!email.includes("@")) { setErr("Enter a valid email address."); return; }
-    if (password.length < 4) { setErr("Password must be at least 4 characters."); return; }
-    const displayName = mode === "signup" && name.trim()
-      ? name.trim()
-      : email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    onSuccess({ ...defaultMe, name: displayName, email });
-  };
-
-  return (
-    <>
-      <header className="nav">
-        <div className="nav-in">
-          <div className="logo" onClick={onBack}>Sketu<i className="logo-dot" /></div>
-          <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
-            <button className="icon-pill" onClick={() => setDark(!dark)} aria-label="Toggle theme">
-              <Ic n={dark ? "sun" : "moon"} s={16} />
-            </button>
-            <button className="btn-o" onClick={onBack}>Back to home</button>
-          </div>
-        </div>
-      </header>
-
-      <main className="wrap">
-        <div className="auth-wrap">
-          <div className="stage-tabs" style={{ marginBottom: 18 }}>
-            <button className={mode === "login" ? "on" : ""} onClick={() => { setMode("login"); setErr(""); }}>Log in</button>
-            <button className={mode === "signup" ? "on" : ""} onClick={() => { setMode("signup"); setErr(""); }}>Create account</button>
-          </div>
-          <h2>{mode === "login" ? "Welcome back." : "Join Sketu."}</h2>
-          <p className="muted sm">No backend needed—use any email &amp; password or the 1-click demo.</p>
-
-          <form onSubmit={submit}>
-            {mode === "signup" && (
-              <label className="fld">
-                Full name
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Suresh" />
-              </label>
-            )}
-            <label className="fld">
-              Email address
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@domain.com" />
-            </label>
-            <label className="fld">
-              Password
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-            </label>
-            {err && <p className="sm errt">{err}</p>}
-            <button type="submit" className="btn full gap" style={{ marginTop: 18 }}>
-              {mode === "login" ? "Sign in" : "Create account"}
-            </button>
-          </form>
-
-          <div className="auth-div">or</div>
-          <button
-            className="btn-o full"
-            onClick={() => onSuccess(defaultMe)}
-          >
-            Continue as Demo User ({defaultMe.name})
-          </button>
-        </div>
-      </main>
     </>
   );
 }
@@ -289,9 +224,10 @@ function AuthPage({ initialMode = "login", onBack, onSuccess, dark, setDark }) {
 /* ---------------- LOGGED-IN APP ---------------- */
 
 function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout }) {
+  const roleCfg = getRoleWorkspaceConfig(user.role);
   const tabs = [
     ["home", "Feed", "home"],
-    ["jobs", "Jobs", "job"],
+    ["jobs", roleCfg.navJobsLabel, "job"],
     ["network", "Network", "users"],
     ["messages", "Messages", "msg"],
     ["alerts", "Alerts", "bell"],
@@ -310,8 +246,8 @@ function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout
             onKeyDown={(e) => {
               if (e.key === "Enter" && globalQ.trim()) setView("jobs");
             }}
-            placeholder="Search roles or posts"
-            aria-label="Search roles or posts"
+            placeholder={user.role === "worker" ? "Search roles or posts" : "Search crews, trades, or posts"}
+            aria-label={user.role === "worker" ? "Search roles or posts" : "Search crews, trades, or posts"}
           />
         </label>
         <nav className="tabs">
@@ -344,6 +280,15 @@ function Nav({ user, view, setView, dark, setDark, globalQ, setGlobalQ, onLogout
 }
 
 function Side({ user }) {
+  const roleMeta = getRoleMeta(user.role);
+  const roleCfg = getRoleWorkspaceConfig(user.role);
+  const isOrg = user.role === "business" || user.role === "factory";
+  const langName = user.preferred_language ? getLanguageName(user.preferred_language) : "Hindi";
+  const workspaceName = user.organization_name || (user.role === "worker" ? "Independent Trade Profile" : "Workspace");
+  const kycLabel = user.kyc_status ? `KYC: ${user.kyc_status}` : "KYC: unverified";
+  const stat1Val = isOrg ? 3 : user.views;
+  const stat2Val = isOrg ? 28 : user.impressions;
+
   return (
     <aside>
       <section className="card profile">
@@ -352,213 +297,52 @@ function Side({ user }) {
           <Avatar name={user.name} size={68} />
           <h3>{user.name}</h3>
           <p className="sm muted">{user.title}</p>
-          <p className="muted xs">Hyderabad, Telangana</p>
+          <p className="muted xs">{user.city || "Hyderabad, Telangana"}</p>
+          <span className="role-badge">
+            {roleMeta ? roleMeta.label : "Member"} · {langName}
+          </span>
         </div>
       </section>
       <section className="card pad">
         <div className="between">
-          <span className="eyebrow" style={{ margin: 0 }}>Analytics</span>
+          <span className="eyebrow" style={{ margin: 0 }}>{isOrg ? "Operations" : "Analytics"}</span>
           <Ic n="right" s={15} />
         </div>
-        <div className="stat"><span>Profile viewers</span><b>{user.views}</b></div>
-        <div className="stat"><span>Post impressions</span><b>{user.impressions}</b></div>
+        <div className="stat"><span>{roleCfg.stat1Label}</span><b>{stat1Val}</b></div>
+        <div className="stat"><span>{roleCfg.stat2Label}</span><b>{stat2Val}</b></div>
       </section>
       <section className="card pad">
-        <span className="eyebrow">Workspace</span>
+        <span className="eyebrow">{roleCfg.workspaceLabel}</span>
         <div className="row mg">
-          <Avatar name="Deccan Precision" size={28} />
-          <b className="sm">Deccan Precision</b>
+          <Avatar name={workspaceName} size={28} />
+          <div>
+            <b className="sm">{workspaceName}</b>
+            <p className="muted xs">{kycLabel}</p>
+          </div>
         </div>
       </section>
     </aside>
   );
 }
 
-function Media({ p }) {
-  const warm = p.id !== 1;
-  const [c1, c2, c3] = warm ? ["#2c243b", "#8a4b63", "#d4956a"] : ["#1c2d38", "#3d6b75", "#c89566"];
-  const bars = [38, 62, 48, 80, 66, 104, 92];
-  return (
-    <div className="media">
-      <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id={"g" + p.id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={c1} />
-            <stop offset=".6" stopColor={c2} />
-            <stop offset="1" stopColor={c3} />
-          </linearGradient>
-        </defs>
-        <rect width="600" height="260" fill={"url(#g" + p.id + ")"} />
-        <rect x="110" y="34" width="380" height="190" rx="14" fill="#fff" opacity=".95" />
-        <rect x="110" y="34" width="380" height="30" rx="14" fill="#f2f0ea" />
-        <circle cx="128" cy="49" r="4" fill="#d97b6c" />
-        <circle cx="142" cy="49" r="4" fill="#e0b56a" />
-        <circle cx="156" cy="49" r="4" fill="#6aa885" />
-        {bars.map((h, i) => (
-          <rect key={i} x={132 + i * 28} y={206 - h} width="18" height={h} rx="4" fill={i === 5 ? c2 : "#dcd9d0"} />
-        ))}
-        <rect x="350" y="82" width="118" height="10" rx="5" fill="#dcd9d0" />
-        <rect x="350" y="102" width="86" height="8" rx="4" fill="#eae7df" />
-        <rect x="350" y="132" width="118" height="54" rx="10" fill={c1} />
-        <text x="364" y="156" fontSize="12" fill="#fff" fontWeight="600">Activation</text>
-        <text x="364" y="177" fontSize="20" fill="#fff" fontWeight="700">+22%</text>
-      </svg>
-      <span>{p.caption}</span>
-    </div>
-  );
-}
-
-function Post({ p, user }) {
-  const [liked, setLiked] = useState(false);
-  const [reposted, setReposted] = useState(false);
-  const [following, setFollowing] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState([]);
-  const [draft, setDraft] = useState("");
-
-  if (hidden) return null;
-
-  const addComment = () => {
-    if (!draft.trim()) return;
-    setComments([...comments, { author: user.name, text: draft.trim() }]);
-    setDraft("");
-  };
-
-  return (
-    <article className="card post">
-      <div className="row top">
-        <Avatar name={p.name} size={44} />
-        <div className="grow">
-          <b>{p.name}</b>
-          <p className="muted xs">{p.title}</p>
-          <p className="muted xs">{p.time} · <Ic n="globe" s={11} /></p>
-        </div>
-        <button className="follow" onClick={() => setFollowing(!following)}>
-          {following ? "Following" : "+ Follow"}
-        </button>
-        <button className="ibtn" aria-label="Hide post" onClick={() => setHidden(true)}>
-          <Ic n="x" s={18} />
-        </button>
-      </div>
-      <p className="ptext">{p.text}</p>
-      {p.media && <Media p={p} />}
-      <div className="react">
-        <button className={liked ? "r on" : "r"} onClick={() => setLiked(!liked)}>
-          <Ic n="like" s={17} /> {p.likes + (liked ? 1 : 0)}
-        </button>
-        <button className={showComments ? "r on" : "r"} onClick={() => setShowComments(!showComments)}>
-          <Ic n="comment" s={17} /> {p.comments + comments.length}
-        </button>
-        <button
-          className={reposted ? "r on" : "r"}
-          onClick={() => {
-            setReposted(!reposted);
-            toast(reposted ? "Repost removed" : "Reposted to your network");
-          }}
-        >
-          <Ic n="repost" s={17} /> {p.reposts + (reposted ? 1 : 0)}
-        </button>
-        <button className="r" onClick={() => toast("Link copied")}>
-          <Ic n="send" s={17} />
-        </button>
-      </div>
-      {showComments && (
-        <div className="cbox">
-          {comments.map((c, i) => (
-            <div className="citem" key={i}>
-              <b>{c.author}</b> <span className="muted">· now</span>
-              <p>{c.text}</p>
-            </div>
-          ))}
-          <div className="cform">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addComment()}
-              placeholder="Add a thoughtful comment..."
-            />
-            <button className="btn" disabled={!draft.trim()} onClick={addComment}>Reply</button>
-          </div>
-        </div>
-      )}
-    </article>
-  );
-}
-
 function Home({ user, goJobs, globalQ }) {
-  const [list, setList] = useState(seedPosts);
-  const [text, setText] = useState("");
-  const [tab, setTab] = useState("For you");
-  const [sortBy, setSortBy] = useState("Top");
-
-  const publish = () => {
-    if (!text.trim()) return;
-    setList([{ id: Date.now(), name: user.name, title: user.title, time: "now", text, likes: 0, comments: 0, reposts: 0 }, ...list]);
-    setText("");
-    toast("Post published");
-  };
-
-  const visible = useMemo(() => {
-    let out = list.filter((p) => {
-      if (tab === "Network" && p.time === "Promoted") return false;
-      if (globalQ.trim()) {
-        const q = globalQ.toLowerCase();
-        return (p.name + p.text + p.title).toLowerCase().includes(q);
-      }
-      return true;
-    });
-    if (sortBy === "Top") out = [...out].sort((a, b) => b.likes - a.likes);
-    return out;
-  }, [list, tab, sortBy, globalQ]);
+  const roleCfg = getRoleWorkspaceConfig(user.role);
+  const rightTools = roleCfg.toolsItems || puzzles;
 
   return (
     <>
       <section className="editorial-head">
         <div>
-          <p className="eyebrow">Welcome back, {user.name.split(" ")[0]}</p>
-          <h1>Verified industrial hiring, without the noise.</h1>
-          <p className="sub">Direct-to-site openings, verified trade profiles, and 22-language support.</p>
+          <p className="eyebrow">{roleCfg.heroEyebrow} · Welcome, {user.name.split(" ")[0]}</p>
+          <h1>{roleCfg.heroTitle}</h1>
+          <p className="sub">{roleCfg.heroSubtitle}</p>
         </div>
-        <button className="btn" onClick={goJobs}>Explore open roles</button>
+        <button className="btn" onClick={goJobs}>{roleCfg.heroCta}</button>
       </section>
       <Marquee />
       <main className="grid3">
         <Side user={user} />
-        <div>
-          <section className="card ptabs">
-            {["For you", "Network"].map((t) => (
-              <button key={t} className={tab === t ? "pt on" : "pt"} onClick={() => setTab(t)}>{t}</button>
-            ))}
-          </section>
-          <section className="card composer">
-            <div className="row">
-              <Avatar name={user.name} size={42} />
-              <input
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Share an update or project..."
-                onKeyDown={(e) => e.key === "Enter" && publish()}
-              />
-              {text.trim() && <button className="btn" onClick={publish}>Post</button>}
-            </div>
-            <div className="cbtns">
-              <button onClick={() => toast("Video upload ready")}><Ic n="play" s={16} /> Video</button>
-              <button onClick={() => toast("Photo upload ready")}><Ic n="image" s={16} /> Photo</button>
-              <button onClick={() => toast("Article draft opened")}><Ic n="article" s={16} /> Write article</button>
-            </div>
-          </section>
-          <p className="sort muted xs">
-            <span>
-              Sort by:{" "}
-              <button className="sort-btn" onClick={() => setSortBy(sortBy === "Top" ? "Recent" : "Top")}>
-                {sortBy}
-              </button>
-            </span>
-          </p>
-          {visible.length === 0 && <section className="card empty">No posts match “{globalQ}”.</section>}
-          {visible.map((p) => <Post key={p.id} p={p} user={user} />)}
-        </div>
+        <SocialFeed user={user} globalQ={globalQ} />
         <aside>
           <section className="card pad">
             <div className="between">
@@ -575,8 +359,8 @@ function Home({ user, goJobs, globalQ }) {
             </div>
           </section>
           <section className="card pad">
-            <span className="eyebrow">Skill checks</span>
-            {puzzles.map(([t, s, c]) => (
+            <span className="eyebrow">{roleCfg.toolsHeading}</span>
+            {rightTools.map(([t, s, c]) => (
               <div className="row pz" key={t} onClick={() => toast(`Opening ${t}`)}>
                 <div className="pzi" style={{ background: c }} />
                 <div className="grow">
@@ -596,7 +380,172 @@ function Home({ user, goJobs, globalQ }) {
 const MODES = ["On-site", "Shift", "Field"];
 const rate = (j) => (3.6 + ((j.role.length + j.company.length) % 10) / 10).toFixed(1);
 
+function EmployerHiringSection({ user, initialQ = "" }) {
+  const isFactory = user.role === "factory";
+  const orgName = user.organization_name || (isFactory ? "Plant Facility" : "Business Partner");
+  const city = user.city || "Hyderabad";
+  const seedMandates = [
+    {
+      id: 201,
+      title: isFactory ? "CNC Turning Shift Crew" : "Civil & HT/LT Site Crew",
+      location: city,
+      shift: "Day Shift",
+      wage: "₹850 / day",
+      vacancies: 12,
+      matchedVerified: 18,
+      kycRequired: true,
+    },
+    {
+      id: 202,
+      title: isFactory ? "6G Pipe Welding Technicians" : "Warehouse & Rigging Contractors",
+      location: city,
+      shift: "Rotating",
+      wage: "₹950 / day",
+      vacancies: 8,
+      matchedVerified: 10,
+      kycRequired: true,
+    },
+  ];
+  const [mandates, setMandates] = useState(seedMandates);
+  const [q, setQ] = useState(initialQ);
+  const [title, setTitle] = useState("");
+  const [wage, setWage] = useState("800");
+  const [vacancies, setVacancies] = useState("5");
+  const [dispatched, setDispatched] = useState({});
+
+  const visible = useMemo(
+    () =>
+      mandates.filter(
+        (m) =>
+          !q ||
+          (m.title + m.location + m.shift).toLowerCase().includes(q.toLowerCase())
+      ),
+    [mandates, q]
+  );
+
+  const createMandate = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const wageNum = Math.max(100, Math.min(50000, Number(wage) || 600));
+    const vacNum = Math.max(1, Number(vacancies) || 1);
+    setMandates([
+      {
+        id: Date.now(),
+        title: title.trim(),
+        location: city,
+        shift: "Day Shift",
+        wage: `₹${wageNum} / day`,
+        vacancies: vacNum,
+        matchedVerified: vacNum * 2,
+        kycRequired: true,
+      },
+      ...mandates,
+    ]);
+    setTitle("");
+    toast(`${isFactory ? "Plant shift" : "Site contract"} created for ${orgName}`);
+  };
+
+  return (
+    <main>
+      <section className="editorial-head">
+        <div>
+          <p className="eyebrow">{isFactory ? "Factory Hiring Desk" : "Business Contract Mandates"}</p>
+          <h1>{isFactory ? `${orgName} · Plant Shifts` : `${orgName} · Site Contracts`}</h1>
+          <p className="sub">
+            {isFactory
+              ? "Publish plant shift requirements and dispatch KYC-verified crews directly—no job-seeker clutter."
+              : "Manage contractor crew mandates, wage-floor compliance, and verified wave dispatches."}
+          </p>
+        </div>
+      </section>
+
+      <section className="card pad" style={{ marginBottom: 18 }}>
+        <h3>{isFactory ? "Post new plant shift" : "Create contractor mandate"}</h3>
+        <form className="searchbar" style={{ padding: "12px 0 0", margin: 0 }} onSubmit={createMandate}>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={isFactory ? "Trade / shift role (e.g. CNC Operator)" : "Contract scope (e.g. 6G Welding Team)"}
+          />
+          <input
+            type="number"
+            min="100"
+            max="50000"
+            value={wage}
+            onChange={(e) => setWage(e.target.value)}
+            placeholder="Daily wage INR"
+          />
+          <input
+            type="number"
+            min="1"
+            max="500"
+            value={vacancies}
+            onChange={(e) => setVacancies(e.target.value)}
+            placeholder="Crew size"
+          />
+          <button type="submit" className="btn" disabled={!title.trim()}>
+            {isFactory ? "Publish shift" : "Publish mandate"}
+          </button>
+        </form>
+      </section>
+
+      <section className="card searchbar">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Filter your openings or contracts"
+        />
+        {q && (
+          <button className="btn-o" onClick={() => setQ("")}>
+            Reset
+          </button>
+        )}
+      </section>
+
+      <div>
+        {visible.map((m) => (
+          <article key={m.id} className="card nj">
+            <div className="between">
+              <div>
+                <h3>{m.title}</h3>
+                <p className="co">{orgName} · {m.location}</p>
+              </div>
+              <div className="logo-sq">
+                {orgName.split(" ").map((w) => w[0]).join("").slice(0, 2)}
+              </div>
+            </div>
+            <div className="meta">
+              <span>{m.vacancies} vacancies</span>
+              <span>{m.wage}</span>
+              <span>{m.shift}</span>
+              <span>{m.matchedVerified} KYC-verified matches</span>
+            </div>
+            <div className="between foot">
+              <span className="muted xs">
+                {m.kycRequired ? "Verified e-KYC gated · Bayesian wave ready" : "Open wave"}
+              </span>
+              <button
+                className={dispatched[m.id] ? "btn done" : "btn"}
+                disabled={dispatched[m.id]}
+                onClick={() => {
+                  setDispatched({ ...dispatched, [m.id]: true });
+                  toast(`Wave dispatched to ${m.matchedVerified} verified workers`);
+                }}
+              >
+                {dispatched[m.id] ? "Wave Dispatched" : "Dispatch Verified Wave"}
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </main>
+  );
+}
+
 function JobsSection({ user, initialQ = "" }) {
+  if (user.role === "business" || user.role === "factory") {
+    return <EmployerHiringSection user={user} initialQ={initialQ} />;
+  }
   const [stage, setStage] = useState("all");
   const [journeyTab, setJourneyTab] = useState("Discover");
   const [faqOpen, setFaqOpen] = useState(0);
@@ -839,6 +788,13 @@ export default function App() {
       return null;
     }
   });
+  const [token, setToken] = useState(() => {
+    try {
+      return localStorage.getItem("sketu_token") || null;
+    } catch {
+      return null;
+    }
+  });
   const [authMode, setAuthMode] = useState(null); // null | "login" | "signup"
   const [view, setView] = useState("home");
   const [globalQ, setGlobalQ] = useState("");
@@ -848,17 +804,65 @@ export default function App() {
     try {
       if (user) localStorage.setItem("sketu_user", JSON.stringify(user));
       else localStorage.removeItem("sketu_user");
-    } catch {}
+    } catch (e) {
+      void e;
+    }
   }, [user]);
 
-  const login = (u) => {
-    setUser(u);
+  useEffect(() => {
+    try {
+      if (token) localStorage.setItem("sketu_token", token);
+      else localStorage.removeItem("sketu_token");
+    } catch (e) {
+      void e;
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) {
+      if (user) {
+        setUser(null);
+      }
+      return;
+    }
+    let cancelled = false;
+    fetchCurrentAccount(token).then((res) => {
+      if (cancelled) return;
+      if (res.ok && res.data?.user) {
+        setUser(normalizeUserForUi(res.data.user));
+      } else if (res.status === 401) {
+        setToken(null);
+        setUser(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const handleAuthSuccess = ({ user: nextUser, token: nextToken }) => {
+    setUser(nextUser);
+    setToken(nextToken || null);
     setAuthMode(null);
     setView("home");
-    toast(`Signed in as ${u.name}`);
+    toast(
+      nextUser.onboarding_completed
+        ? `Signed in as ${nextUser.name}`
+        : `Account created for ${nextUser.name}`
+    );
   };
 
-  const logout = () => {
+  const handleOnboardingComplete = (updatedUser) => {
+    setUser(updatedUser);
+    setView("home");
+    toast(`Onboarding complete (${getRoleMeta(updatedUser.role)?.label || "Member"})`);
+  };
+
+  const logout = async () => {
+    if (token) {
+      await logoutAccount(token);
+    }
+    setToken(null);
     setUser(null);
     setAuthMode(null);
     setGlobalQ("");
@@ -872,18 +876,33 @@ export default function App() {
           <AuthPage
             initialMode={authMode}
             onBack={() => setAuthMode(null)}
-            onSuccess={login}
+            onSuccess={handleAuthSuccess}
             dark={dark}
             setDark={setDark}
           />
         ) : (
           <LandingPage
             onAuth={(m) => setAuthMode(m)}
-            onDemo={() => login(defaultMe)}
             dark={dark}
             setDark={setDark}
           />
         )}
+        <Toasts />
+      </>
+    );
+  }
+
+  if (!user.onboarding_completed) {
+    return (
+      <>
+        <OnboardingPage
+          user={user}
+          token={token}
+          onComplete={handleOnboardingComplete}
+          onLogout={logout}
+          dark={dark}
+          setDark={setDark}
+        />
         <Toasts />
       </>
     );
@@ -905,12 +924,12 @@ export default function App() {
         {view === "home" && <Home user={user} goJobs={() => setView("jobs")} globalQ={globalQ} />}
         {view === "jobs" && <JobsSection user={user} key={globalQ} initialQ={globalQ} />}
         {view === "network" && <Network />}
-        {view === "messages" && <Messaging />}
-        {view === "alerts" && <Alerts />}
-        {view === "profile" && <Profile />}
+        {view === "messages" && <Messaging user={user} />}
+        {view === "alerts" && <Alerts user={user} />}
+        {view === "profile" && <Profile user={user} />}
       </div>
       <footer className="site-foot">
-        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Careerly</b> · Verified industrial hiring, without the noise.</span>
+        <span><b style={{ fontFamily: "var(--serif)", color: "var(--ink)", fontSize: 16 }}>Sketu</b> · Verified industrial hiring, without the noise.</span>
         <span>© 2026 Sketu by Aetheria Technologies · sketu.aetheriatechnologies.com</span>
       </footer>
       <Toasts />
